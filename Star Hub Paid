@@ -68,6 +68,47 @@ repeat
 	task.wait()
 until Players.LocalPlayer
 
+local function disarmReporter()
+	pcall(function()
+		local connectionsOf = getconnections or get_signal_cons
+		local read = debug.getconstants or getconstants
+		local write = debug.setconstant or setconstant
+
+		for _, connection in next, connectionsOf(game:GetService("ScriptContext").Error) do
+			local handler = connection.Function
+
+			if handler and not (iscclosure and iscclosure(handler)) then
+				pcall(function()
+					if read and write then
+						for index, constant in next, read(handler) do
+							if constant == "IsStudio" then
+								write(handler, index, "IsClient")
+							end
+						end
+					elseif string.find(tostring(debug.info(handler, "s")), "InputClient", 1, true) then
+						connection:Disable()
+					end
+				end)
+			end
+		end
+	end)
+end
+
+if any(DEEPWOKEN, pid) and (identifyexecutor and identifyexecutor() or "") ~= "Volt" then
+	disarmReporter()
+
+	task.spawn(function()
+		for _ = 1, 240 do
+			if shared and shared.StarHub then
+				return
+			end
+
+			task.wait(0.25)
+			disarmReporter()
+		end
+	end)
+end
+
 local function readKey()
 	local k = script_key
 	if type(k) ~= "string" or #k < 10 then
